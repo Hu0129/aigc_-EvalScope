@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EvalScope 模型测评工具</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-chart-line"></i> EvalScope 模型测评工具</h1>
+            <p>可视化配置您的模型测评任务</p>
+        </header>
+
+        <main>
+            <!-- 配置表单 -->
+            <form id="evalForm">
+                <!-- 基础信息 -->
+                <section class="config-section">
+                    <h2><i class="fas fa-info-circle"></i> 基础信息</h2>
+                    <div class="form-group">
+                        <label for="taskName">任务名称（可选）</label>
+                        <input type="text" id="taskName" name="taskName" placeholder="例如：我的第一次测评">
+                    </div>
+                    <div class="form-group">
+                        <label for="workDir">工作目录</label>
+                        <input type="text" id="workDir" name="workDir" placeholder="留空使用默认目录">
+                        <small>评测结果将保存到此目录</small>
+                    </div>
+                </section>
+
+                <!-- 被测模型配置 -->
+                <section class="config-section">
+                    <h2><i class="fas fa-robot"></i> 被测模型配置</h2>
+                    <div class="form-group">
+                        <label>模型类型</label>
+                        <div class="radio-group">
+                            <label>
+                                <input type="radio" name="modelType" value="local" checked>
+                                <i class="fas fa-desktop"></i> 本地模型
+                            </label>
+                            <label>
+                                <input type="radio" name="modelType" value="online">
+                                <i class="fas fa-cloud"></i> 在线模型
+                            </label>
+                        </div>
+                    </div>
+                    <div id="localModelGroup" class="form-group">
+                        <label for="modelPath">模型路径</label>
+                        <div class="input-with-button">
+                            <input type="text" id="modelPath" name="modelPath"
+                                   placeholder="例如：D:\AI_Projects\model_cache\Qwen2.5-3B-Instruct"
+                                   required>
+                            <button type="button" onclick="browseFolder()">
+                                <i class="fas fa-folder-open"></i> 浏览
+                            </button>
+                        </div>
+                    </div>
+                    <div id="onlineModelGroup" class="form-group" style="display: none;">
+                        <label for="modelId">模型 ID</label>
+                        <input type="text" id="modelId" name="modelId"
+                               placeholder="例如：qwen-turbo, gpt-4o">
+                        <small>输入在线模型的 ID</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="modelDesc">模型描述</label>
+                        <textarea id="modelDesc" name="modelDesc" rows="2"
+                                  placeholder="简单描述这个模型..."></textarea>
+                    </div>
+                </section>
+
+                <!-- 数据集配置 -->
+                <section class="config-section">
+                    <h2><i class="fas fa-database"></i> 数据集配置</h2>
+                    <div class="form-group">
+                        <label>选择数据集</label>
+                        <div class="dataset-grid">
+                            <label class="dataset-item">
+                                <input type="checkbox" name="datasets" value="health_bench" checked>
+                                <div class="dataset-info">
+                                    <i class="fas fa-heartbeat"></i>
+                                    <span>HealthBench</span>
+                                    <small>医疗健康领域测评</small>
+                                </div>
+                            </label>
+                            <label class="dataset-item">
+                                <input type="checkbox" name="datasets" value="mmlu">
+                                <div class="dataset-info">
+                                    <i class="fas fa-graduation-cap"></i>
+                                    <span>MMLU</span>
+                                    <small>综合学科考试</small>
+                                </div>
+                            </label>
+                            <label class="dataset-item">
+                                <input type="checkbox" name="datasets" value="ceval">
+                                <div class="dataset-info">
+                                    <i class="fas fa-brain"></i>
+                                    <span>CEval</span>
+                                    <small>中文综合能力</small>
+                                </div>
+                            </label>
+                            <label class="dataset-item">
+                                <input type="checkbox" name="datasets" value="gsm8k">
+                                <div class="dataset-info">
+                                    <i class="fas fa-calculator"></i>
+                                    <span>GSM8K</span>
+                                    <small>数学推理</small>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 数据集特定参数 -->
+                    <div id="datasetArgs" class="form-group">
+                        <label>数据集特定参数</label>
+                        <div id="healthBenchArgs" class="dataset-args">
+                            <h4>HealthBench 版本</h4>
+                            <div class="radio-group">
+                                <label>
+                                    <input type="radio" name="health_bench_version" value="Consensus" checked>
+                                    Consensus（共识版）
+                                </label>
+                                <label>
+                                    <input type="radio" name="health_bench_version" value="Hard">
+                                    Hard（困难版）
+                                </label>
+                                <label>
+                                    <input type="radio" name="health_bench_version" value="All">
+                                    All（全量版）
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 生成配置 -->
+                <section class="config-section">
+                    <h2><i class="fas fa-cogs"></i> 生成配置</h2>
+                    <div class="form-group">
+                        <label for="batchSize">批处理大小</label>
+                        <input type="number" id="batchSize" name="batchSize" value="2" min="1" max="32">
+                        <small>显存够大可以调大，加快速度</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="maxTokens">最大 Tokens</label>
+                        <input type="number" id="maxTokens" name="maxTokens" value="512" min="1" max="4096">
+                        <small>模型生成的最大长度</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="temperature">采样温度</label>
+                        <div class="slider-container">
+                            <input type="range" id="temperature" name="temperature"
+                                   min="0" max="1" step="0.1" value="0.1">
+                            <span class="slider-value">0.1</span>
+                        </div>
+                        <small>0=确定，1=发散</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="topP">Top-p 采样</label>
+                        <div class="slider-container">
+                            <input type="range" id="topP" name="topP"
+                                   min="0" max="1" step="0.05" value="0.9">
+                            <span class="slider-value">0.9</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="doSample" name="doSample" checked>
+                            是否采样
+                        </label>
+                        <small>False 表示贪婪解码，通常评测设为 False</small>
+                    </div>
+                </section>
+
+                <!-- 裁判配置 -->
+                <section class="config-section">
+                    <h2><i class="fas fa-gavel"></i> 裁判配置</h2>
+                    <div class="form-group">
+                        <label>裁判策略</label>
+                        <select id="judgeStrategy" name="judgeStrategy">
+                            <option value="LLM">LLM Judge（推荐）</option>
+                            <option value="RULE">Rule-based（规则匹配）</option>
+                            <option value="GROUND_TRUTH">Ground Truth（标准答案）</option>
+                        </select>
+                    </div>
+                    <div id="llmJudgeConfig">
+                        <div class="form-group">
+                            <label for="judgeModelId">裁判模型 ID</label>
+                            <select id="judgeModelId" name="judgeModelId">
+                                <option value="glm-4-flash" selected>glm-4-flash（快/稳/便宜）</option>
+                                <option value="glm-4-air">glm-4-air（高质量）</option>
+                                <option value="qwen-plus">qwen-plus</option>
+                                <option value="gpt-4o-mini">gpt-4o-mini</option>
+                                <option value="custom">自定义</option>
+                            </select>
+                            <input type="text" id="customJudgeModel" name="customJudgeModel"
+                                   placeholder="输入自定义模型 ID" style="display: none;">
+                        </div>
+                        <div class="form-group">
+                            <label for="apiProvider">API 提供商</label>
+                            <select id="apiProvider" name="apiProvider">
+                                <option value="zhipu">智谱 AI</option>
+                                <option value="aliyun">阿里云百炼</option>
+                                <option value="openai">OpenAI</option>
+                                <option value="custom">自定义</option>
+                            </select>
+                            <input type="text" id="customApiUrl" name="customApiUrl"
+                                   placeholder="输入 API 地址" style="display: none;">
+                        </div>
+                        <div class="form-group">
+                            <label for="apiKey">API Key</label>
+                            <div class="input-with-button">
+                                <input type="password" id="apiKey" name="apiKey"
+                                       placeholder="输入您的 API Key" required>
+                                <button type="button" onclick="toggleApiKey()">
+                                    <i class="fas fa-eye" id="apiKeyToggle"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="judgeWorkerNum">并发数</label>
+                            <input type="number" id="judgeWorkerNum" name="judgeWorkerNum"
+                                   value="4" min="1" max="16">
+                            <small>同时发起的 API 请求数量</small>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 高级配置 -->
+                <section class="config-section">
+                    <h2><i class="fas fa-sliders-h"></i> 高级配置</h2>
+                    <div class="form-group">
+                        <label for="limit">数据量限制</label>
+                        <div class="radio-group">
+                            <label>
+                                <input type="radio" name="limitType" value="percent" checked>
+                                <input type="number" name="limitPercent" value="10" min="1" max="100">%
+                                <small>测试数据集的百分比</small>
+                            </label>
+                            <label>
+                                <input type="radio" name="limitType" value="count">
+                                <input type="number" name="limitCount" value="0" min="1"> 条
+                                <small>具体的测试条数</small>
+                            </label>
+                            <label>
+                                <input type="radio" name="limitType" value="all">
+                                全部数据
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="ignoreErrors" name="ignoreErrors" checked>
+                            忽略错误
+                        </label>
+                        <small>如果某条数据报错，是否跳过继续跑</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="seed">随机种子</label>
+                        <input type="number" id="seed" name="seed" value="42">
+                        <small>保证结果可复现</small>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="useCache" name="useCache">
+                            使用缓存
+                        </label>
+                        <small>如果之前跑过相同的数据和模型，是否直接加载结果</small>
+                    </div>
+                </section>
+
+                <!-- 操作按钮 -->
+                <div class="form-actions">
+                    <button type="button" onclick="loadConfig()">
+                        <i class="fas fa-upload"></i> 加载配置
+                    </button>
+                    <button type="button" onclick="saveConfig()">
+                        <i class="fas fa-save"></i> 保存配置
+                    </button>
+                    <button type="button" onclick="resetForm()">
+                        <i class="fas fa-undo"></i> 重置
+                    </button>
+                    <button type="submit">
+                        <i class="fas fa-play"></i> 开始测评
+                    </button>
+                    <!-- 调试按钮（开发时使用） -->
+                    <button type="button" onclick="toggleDebugPanel()" style="background: #667eea;">
+                        <i class="fas fa-bug"></i> 调试
+                    </button>
+                </div>
+            </form>
+
+            <!-- 配置预览 -->
+            <section id="previewSection" class="config-section" style="display: none;">
+                <h2><i class="fas fa-eye"></i> 配置预览</h2>
+                <div id="configPreview" class="config-preview"></div>
+            </section>
+
+            <!-- 执行日志 -->
+            <section id="logSection" class="config-section" style="display: none;">
+                <h2><i class="fas fa-terminal"></i> 执行日志</h2>
+                <div id="executionLog" class="execution-log"></div>
+            </section>
+        </main>
+
+    <!-- 调试信息面板（开发时显示） -->
+    <div id="debugPanel" style="display: none; position: fixed; bottom: 20px; right: 20px; background: white; border: 1px solid #ccc; padding: 10px; border-radius: 5px; max-width: 300px; max-height: 200px; overflow-y: auto; z-index: 10000;">
+        <h4 style="margin-top: 0;">调试信息</h4>
+        <div id="debugContent"></div>
+        <button onclick="toggleDebugPanel()" style="margin-top: 10px; padding: 5px 10px; background: #667eea; color: white; border: none; border-radius: 3px; cursor: pointer;">关闭</button>
+    </div>
+
+    <!-- 文件选择对话框 -->
+    <div id="fileDialog" style="display: none;">
+        <input type="file" webkitdirectory directory multiple>
+    </div>
+
+    <!-- 脚本按顺序同步加载，确保函数定义的顺序 -->
+    <script src="js/config.js"></script>
+    <script src="js/validator.js"></script>
+    <script src="js/executor.js"></script>
+</body>
+</html>

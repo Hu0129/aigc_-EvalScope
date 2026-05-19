@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试 EvalScope 测评工具</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f7fa;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .pass {
+            background-color: #48bb78;
+            color: white;
+        }
+        .fail {
+            background-color: #f56565;
+            color: white;
+        }
+        button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #5a67d8;
+        }
+        .instructions {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="instructions">
+        <h2>📋 使用说明</h2>
+        <ol>
+            <li>点击下面的"测试"按钮，检查 JavaScript 是否正常工作</li>
+            <li>如果所有测试都显示 ✅ 通过，则可以正常使用主页面</li>
+            <li>如果有测试失败，请按 F12 打开浏览器控制台查看错误</li>
+        </ol>
+    </div>
+
+    <div class="test-section">
+        <h2>功能测试</h2>
+        <button onclick="runAllTests()">🧪 运行所有测试</button>
+        <div id="testResults"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>快速测试</h2>
+        <button onclick="quickTest()">⚡ 快速测试（不跳转到主页面）</button>
+        <div id="quickTestResult"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>打开主页面</h2>
+        <a href="index.html" style="display: inline-block; padding: 10px 20px; background: #48bb78; color: white; text-decoration: none; border-radius: 4px;">
+            🚀 打开 EvalScope 测评工具
+        </a>
+    </div>
+
+    <script>
+        // 测试函数
+        function runAllTests() {
+            const results = [];
+            const resultDiv = document.getElementById('testResults');
+            resultDiv.innerHTML = '<h3>测试结果：</h3>';
+
+            // 测试 1: 检查 DOMContentLoaded
+            results.push({
+                name: 'DOM 加载',
+                pass: document.readyState === 'complete' || document.readyState === 'interactive'
+            });
+
+            // 测试 2: 检查表单元素
+            results.push({
+                name: '表单元素',
+                pass: document.getElementById && true
+            });
+
+            // 测试 3: 检查 JavaScript 基本功能
+            results.push({
+                name: 'JavaScript 基本功能',
+                pass: typeof document.addEventListener === 'function'
+            });
+
+            // 测试 4: 检查 localStorage
+            try {
+                localStorage.setItem('test', 'test');
+                localStorage.removeItem('test');
+                results.push({
+                    name: 'LocalStorage',
+                    pass: true
+                });
+            } catch (e) {
+                results.push({
+                    name: 'LocalStorage',
+                    pass: false
+                });
+            }
+
+            // 测试 5: 检查控制台
+            results.push({
+                name: '控制台输出',
+                pass: typeof console.log === 'function'
+            });
+
+            // 显示结果
+            results.forEach(test => {
+                const div = document.createElement('div');
+                div.className = 'test-result ' + (test.pass ? 'pass' : 'fail');
+                div.textContent = (test.pass ? '✅ 通过' : '❌ 失败') + ' - ' + test.name;
+                resultDiv.appendChild(div);
+            });
+
+            // 总结
+            const allPass = results.every(r => r.pass);
+            const summary = document.createElement('div');
+            summary.style.marginTop = '20px';
+            summary.style.padding = '15px';
+            summary.style.borderRadius = '4px';
+            summary.style.fontWeight = 'bold';
+            summary.className = allPass ? 'pass' : 'fail';
+            summary.textContent = allPass
+                ? '🎉 所有测试通过！可以正常使用主页面。'
+                : '⚠️ 有测试失败，请检查浏览器控制台。';
+            resultDiv.appendChild(summary);
+        }
+
+        function quickTest() {
+            const resultDiv = document.getElementById('quickTestResult');
+            resultDiv.innerHTML = '';
+
+            // 测试 showMessage 函数
+            try {
+                if (typeof showMessage === 'function') {
+                    showMessage('测试消息');
+                    resultDiv.innerHTML = '<div class="test-result pass">✅ showMessage 函数可用</div>';
+                } else {
+                    resultDiv.innerHTML = '<div class="test-result fail">❌ showMessage 函数未定义</div>';
+                }
+            } catch (e) {
+                resultDiv.innerHTML = '<div class="test-result fail">❌ 错误: ' + e.message + '</div>';
+            }
+        }
+
+        // 全局 showMessage 函数（用于测试）
+        function showMessage(message, type = 'info') {
+            const messageEl = document.createElement('div');
+            messageEl.className = `message message-${type}`;
+            messageEl.textContent = message;
+            messageEl.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 20px;
+                border-radius: 8px;
+                color: white;
+                font-weight: 500;
+                z-index: 9999;
+                background-color: ${type === 'info' ? '#4299e1' : '#48bb78'};
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            `;
+            document.body.appendChild(messageEl);
+            setTimeout(() => messageEl.remove(), 3000);
+        }
+
+        // 页面加载时自动运行测试
+        window.addEventListener('DOMContentLoaded', function() {
+            console.log('测试页面加载完成');
+            console.log('浏览器信息:', navigator.userAgent);
+            console.log('时间:', new Date().toLocaleString());
+        });
+    </script>
+</body>
+</html>

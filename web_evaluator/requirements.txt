@@ -1,0 +1,11 @@
+# EvalScope 测评工具依赖
+# 这些是运行演示服务器所需的依赖
+
+# HTTP 服务器（如果不想用 Python 内置服务器）
+# httpserver  # Python 3.x 内置，无需额外安装
+
+# 如果使用 Node.js 服务器（可选）
+# npm install -g http-server
+
+# 开发依赖（可选）
+# python-dotenv  # 用于管理环境变量
